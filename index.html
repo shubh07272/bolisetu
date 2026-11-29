@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BoliSetu · Alteration check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f2e9;color:#202e2a;font:17px/1.55 'Inter',system-ui,sans-serif}main{max-width:840px;margin:auto;padding:32px 20px}header{border-bottom:1px dashed #72887a;color:#355b4f;font-weight:750;padding-bottom:14px}h1,h2{font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(38px,7vw,64px);margin:30px 0 12px}h2{margin:0 0 12px}.sheet{background:#fffdf8;border:1px solid #d6d4c8;border-radius:14px;padding:22px;margin:18px 0}label{display:block;font-weight:700}textarea{display:block;width:100%;margin:6px 0 16px;padding:12px;border:1px solid #899a91;border-radius:7px;font:inherit;color:inherit}button{font:inherit;background:#215448;color:white;border:0;padding:10px 16px;border-radius:7px;cursor:pointer;margin:3px 5px 3px 0}button.secondary{background:#e6ebe5;color:#213e36}button:focus-visible,textarea:focus-visible{outline:3px solid #aa610e;outline-offset:2px}small{display:block;color:#495b52}p{margin:8px 0 14px}#result{border-left:6px solid #b26826}#result.match{border-color:#287052}[hidden]{display:none!important}
+</style><main><header>BoliSetu / Tailoring counter</header><h1>Before the first cut.</h1><p>Check that the customer and tailor mean the same thing about a sleeve.</p>
+<section class="sheet"><h2>Listen to both sides</h2><p>Tap a box and use your keyboard’s voice typing, or type. Try “Shorten the sleeve by two inches” or “Shorten the sleeve to twelve inches.” This demo checks one English instruction per speaker.</p>
+<label for="a">Customer’s request</label><textarea id="a" rows="2"></textarea><label for="b">Tailor’s read-back</label><textarea id="b" rows="2"></textarea><button id="check">Compare instructions</button><button class="secondary" id="sample">Try a mix-up</button></section>
+<section id="result" class="sheet" aria-live="polite" hidden><h2 id="title"></h2><p id="details"></p><p id="question"></p><button id="confirm" hidden>Both speakers confirm</button></section>
+<small>Practice prototype · The page keeps no order history. If you use voice typing, your device handles transcription.</small></main>
+<script>
+const el=id=>document.getElementById(id);
+const numbers='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+function parse(line){
+ const words=line.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+ const match=words.match(/^(?:please )?shorten (?:the |my )?sleeves? (by|to) ([a-z]+|\d+(?:\.\d+)?) (inch|inches|cm|centimeters?|centimetres?)$/);
+ if(!match)return null;
+ const value=/^\d/.test(match[2])?Number(match[2]):numbers.indexOf(match[2]);
+ if(!Number.isFinite(value)||value<=0)return null;
+ return {mode:match[1],value,unit:match[3].startsWith('inch')?'in':'cm'};
+}
+function describe(x){return (x.mode==='by'?'remove ':'finish at ')+x.value+' '+x.unit}
+function hide(){el('result').hidden=true;el('confirm').hidden=true}
+function compare(){
+ const a=parse(el('a').value), b=parse(el('b').value);
+ const agree=a&&b&&a.mode===b.mode&&a.unit===b.unit&&a.value===b.value;
+ el('result').hidden=false;el('result').classList.toggle('match',!!agree);el('confirm').hidden=!agree;
+ el('title').textContent=agree?'Ready for read-back':a&&b?'Pause before cutting':'Please repeat the instruction';
+ el('details').textContent=[['Customer',a],['Tailor',b]].map(([label,x])=>label+' — '+(x?describe(x):'needs clarification')).join(' · ');
+ el('question').textContent=agree?'Read this back together. Does it describe the alteration you both want?':!a||!b?'Use one sentence in each box, following either example above.':a.mode!==b.mode?'What does the number measure — the fabric to remove or the sleeve length to keep? Edit the two instructions, then compare again.':a.unit!==b.unit?'Please restate both instructions in the same unit, then compare again.':'How much did you agree on? Edit the instructions with the agreed number, then compare again.';
+}
+el('sample').onclick=()=>{el('a').value='Shorten the sleeve by two inches.';el('b').value='Shorten the sleeve to two inches.';hide()};
+el('check').onclick=compare;
+el('confirm').onclick=()=>{el('title').textContent='Confirmed by both speakers';el('question').textContent='Agreed sleeve instruction: '+describe(parse(el('a').value))+'.';el('confirm').hidden=true};
+for(const id of ['a','b'])el(id).oninput=hide;
+</script></html>
